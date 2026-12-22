@@ -1,9 +1,10 @@
 import json
 import pprint
 from dataclasses import dataclass
-from typing import Union
 
 import openpyxl
+from openpyxl import Workbook
+from openpyxl.styles import Alignment
 from openpyxl.worksheet.worksheet import Worksheet
 
 # =============================
@@ -55,8 +56,9 @@ def get_votes_to_give_max(last_country_col_idx: int) -> int:
     return (last_country_col_idx - NICKNAME_COLUMN) // 2
 
 
-def iterate_sheet_for_points_list(sheet: Worksheet, last_country_col_idx: int) -> list[PointsGiven]:
+def iterate_sheet_for_points_list(sheet: Worksheet, last_country_col_idx: int) -> tuple[list[PointsGiven], list[str]]:
     all_votes: list[PointsGiven] = []
+    voters_list: list[str] = []
 
     # iterable stuff setup
     current_row = 2
@@ -64,6 +66,7 @@ def iterate_sheet_for_points_list(sheet: Worksheet, last_country_col_idx: int) -
     # iteration over voters
     while sheet.cell(current_row, NICKNAME_COLUMN).value:
         current_voter = sheet.cell(current_row, NICKNAME_COLUMN).value
+        voters_list.append(current_voter)
 
         if REVERSE_PLACEMENTS_ORDER:
             current_points_to_give = 1
@@ -98,7 +101,7 @@ def iterate_sheet_for_points_list(sheet: Worksheet, last_country_col_idx: int) -
 
         current_row += 1
 
-    return all_votes
+    return all_votes, voters_list
 
 
 def iterate_sheet_for_points_per_entry(sheet: Worksheet, last_country_col_idx: int) -> dict[str, list[PointsGiven]]:
@@ -153,7 +156,8 @@ def iterate_sheet_for_points_per_entry(sheet: Worksheet, last_country_col_idx: i
     return votes_per_entry
 
 
-def fill_out_entry_stats(votes_per_entry: dict[str, list[PointsGiven]]) -> Union[dict[int, list[str]], dict[str, dict[int, int]]]:
+def fill_out_entry_stats(votes_per_entry: dict[str, list[PointsGiven]]) -> tuple[
+    dict[int, list[str]], dict[str, dict[int, int]]]:
     """we go through every entry and fill out its voting stats into some dict/dataclass? total number of points goes to a separate dict, like {413: ["year country", "year country", ...]}. max amount of points to be retrieved as max(points_to_entries.keys())"""
     points_to_entries: dict[int, list[str]] = {}
     entry_voting_stats: dict[str, dict[int, int]] = {}
@@ -220,9 +224,45 @@ def get_sorted_results_list(points_to_entries: dict[int, list[str]], entry_votin
     return ranked_entries
 
 
-# LOOP 2:
-# LOOP 3: we make range(0, MAX_POINTS_OBTAINED) and start filling out the final results list by looping through this range.
-# LOOP 3a: if a points amount has multiple entries (== tie), we go through the esc style tiebreaker. this is done by comparing the amount of votes for each entry, if there are some entries etc. etc. . in the end this will trigger a loop for range(0, MAX_POINTS_OBTAINABLE)
+def make_results_table(voters_list: list[str], entries_by_placement: list[str], votes: dict[str, list[PointsGiven]], last_country_col_idx: int) -> None:
+    wb = Workbook()
+    ws = wb.active
+
+    # make header row
+    header_row = ["Place", "Entry", *voters_list, "Total", "Voters", "Max points"]
+
+    ws.append(header_row)
+
+    # format header row a bit
+    for col_idx in range(3, len(voters_list) + 3):
+        ws.cell(row=1, column=col_idx).alignment = Alignment(text_rotation=90)
+
+    for placement, entry in enumerate(entries_by_placement):
+        # print(f"{placement + 1}\t{entry}: {sum([k * v for k, v in entry_voting_stats[entry].items()])} points")
+
+        print("Sample text")
+
+        all_entry_votes = votes[entry]
+        entry_votes_user_to_points = {vote.voter: vote.points for vote in all_entry_votes}
+
+        row_data = [placement + 1, entry]
+
+        for voter in voters_list:
+            if voter in entry_votes_user_to_points:
+                row_data.append(entry_votes_user_to_points[voter])
+            else:
+                row_data.append("")
+
+        row_data.extend([sum(entry_votes_user_to_points.values()), len(all_entry_votes), len([x for x in all_entry_votes if x.points == get_votes_to_give_max(last_country_col_idx)])])
+
+        ws.append(row_data)
+
+    # freeze rows
+    cell = ws["C2"]
+    ws.freeze_panes = cell
+
+    wb.save("./json_results/results_table.xlsx")
+
 
 markdown_mask = "{placement}. :flag_{country_code}: **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"
 POINTS_WORD_SINGULAR = "point"
@@ -247,7 +287,7 @@ def run_script() -> None:
     print(last_country_col_idx)
 
     # get all detailed votes objs
-    votes = iterate_sheet_for_points_list(res_sheet, last_country_col_idx)
+    votes, voters = iterate_sheet_for_points_list(res_sheet, last_country_col_idx)
 
     print(votes)
 
@@ -297,6 +337,8 @@ def run_script() -> None:
     file = open("./json_results/results_markdown.txt", "w")
     file.write(final_markdown)
     file.close()
+
+    make_results_table(voters, entries_by_placement, votes, last_country_col_idx)
 
 
 if __name__ == "__main__":
