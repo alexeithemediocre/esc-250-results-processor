@@ -17,7 +17,9 @@ TIMESTAMP_COLUMN = 1
 NICKNAME_COLUMN = 2
 FIRST_YEAR_COLUMN = 3
 FIRST_COUNTRY_COLUMN = 4
-REVERSE_PLACEMENTS_ORDER = True
+REVERSE_PLACEMENTS_ORDER = False
+MODE = "list"
+LIST_MODE_MAX_POINTS = 25
 
 
 def get_sheet() -> Worksheet:
@@ -46,7 +48,7 @@ def get_last_country_col_idx(sheet) -> int:
 class PointsGiven:
     voter: str
     country: str
-    year: str
+    year: int
     points: int
 
 
@@ -156,6 +158,54 @@ def iterate_sheet_for_points_per_entry(sheet: Worksheet, last_country_col_idx: i
     return votes_per_entry
 
 
+def iterate_sheet_for_points_per_entry_in_votes_list(sheet: Worksheet) -> tuple[
+    dict[str, list[PointsGiven]], list[str]]:
+    """Fill out a dict in the form of `{"year country": [vote, vote, ...], }` while iterating over the sheet."""
+    votes_per_entry: dict[str, list[PointsGiven]] = {}
+    voters: list[str] = []
+
+    # iterable stuff setup
+    current_row = 2
+
+    # iteration over voters
+    while sheet.cell(current_row, NICKNAME_COLUMN).value:
+        current_voter = sheet.cell(current_row, NICKNAME_COLUMN).value
+        voters.append(current_voter)
+
+        if REVERSE_PLACEMENTS_ORDER:
+            current_points_to_give = 1
+        else:
+            current_points_to_give = LIST_MODE_MAX_POINTS
+
+        votes_list_raw: str = sheet.cell(current_row, FIRST_YEAR_COLUMN).value
+
+        # iteration over vote list
+        for entry in votes_list_raw.splitlines():
+            split_entry_str = entry.split(" ")
+
+            current_vote_year = split_entry_str[0]
+            current_vote_country = " ".join(split_entry_str[1:])
+
+            current_vote_points = current_points_to_give
+
+            vote_obj = PointsGiven(voter=current_voter, country=current_vote_country, year=int(current_vote_year), points=current_vote_points)
+            dict_key = f"{int(current_vote_year)} {current_vote_country}"
+
+            if not dict_key in votes_per_entry:
+                votes_per_entry[dict_key] = []
+
+            votes_per_entry[dict_key].append(vote_obj)
+
+            if REVERSE_PLACEMENTS_ORDER:
+                current_points_to_give += 1
+            else:
+                current_points_to_give -= 1
+
+        current_row += 1
+
+    return votes_per_entry, voters
+
+
 def fill_out_entry_stats(votes_per_entry: dict[str, list[PointsGiven]]) -> tuple[
     dict[int, list[str]], dict[str, dict[int, int]]]:
     """we go through every entry and fill out its voting stats into some dict/dataclass? total number of points goes to a separate dict, like {413: ["year country", "year country", ...]}. max amount of points to be retrieved as max(points_to_entries.keys())"""
@@ -238,10 +288,6 @@ def make_results_table(voters_list: list[str], entries_by_placement: list[str], 
         ws.cell(row=1, column=col_idx).alignment = Alignment(text_rotation=90)
 
     for placement, entry in enumerate(entries_by_placement):
-        # print(f"{placement + 1}\t{entry}: {sum([k * v for k, v in entry_voting_stats[entry].items()])} points")
-
-        print("Sample text")
-
         all_entry_votes = votes[entry]
         entry_votes_user_to_points = {vote.voter: vote.points for vote in all_entry_votes}
 
@@ -289,23 +335,23 @@ def run_script() -> None:
     # get all detailed votes objs
     votes, voters = iterate_sheet_for_points_list(res_sheet, last_country_col_idx)
 
-    print(votes)
-
-    # return the current results table
-    entries = {}
-
-    for vote in votes:
-        entry_key = f"{vote.country} {vote.year}"
-
-        if entry_key in entries:
-            entries[entry_key] += vote.points
-        else:
-            entries[entry_key] = vote.points
-
-    sorted_entries = sorted(entries.items(), key=lambda item: item[1], reverse=True)
-
-    for placement, entry in enumerate(sorted_entries):
-        print(f"{placement + 1}\t{entry[0]}: {entry[1]} points")
+    # print(votes)
+    #
+    # # return the current results table
+    # entries = {}
+    #
+    # for vote in votes:
+    #     entry_key = f"{vote.country} {vote.year}"
+    #
+    #     if entry_key in entries:
+    #         entries[entry_key] += vote.points
+    #     else:
+    #         entries[entry_key] = vote.points
+    #
+    # sorted_entries = sorted(entries.items(), key=lambda item: item[1], reverse=True)
+    #
+    # for placement, entry in enumerate(sorted_entries):
+    #     print(f"{placement + 1}\t{entry[0]}: {entry[1]} points")
 
     # get all detailed votes objs
     votes = iterate_sheet_for_points_per_entry(res_sheet, last_country_col_idx)
@@ -341,5 +387,52 @@ def run_script() -> None:
     make_results_table(voters, entries_by_placement, votes, last_country_col_idx)
 
 
+def run_script_v2() -> None:
+    # prepare sheet data
+    res_sheet = get_sheet()
+
+    # prepare entry DB data
+    entry_details_json = json.loads(open("./json_results/entries_list.json", "r").read())
+
+    # prepare total markdown string
+    final_markdown = ""
+
+    # get all detailed votes objs
+    votes, voters = iterate_sheet_for_points_per_entry_in_votes_list(res_sheet)
+
+    pprint.pprint(votes)
+
+    points_to_entries, entry_voting_stats = fill_out_entry_stats(votes)
+
+    entries_by_placement = get_sorted_results_list(points_to_entries, entry_voting_stats, LIST_MODE_MAX_POINTS,)
+
+    for placement, entry in enumerate(entries_by_placement):
+        print(f"{placement + 1}\t{entry}: {sum([k*v for k, v in entry_voting_stats[entry].items()])} points")
+
+        # generate markdown for each entry
+        db_entry = entry_details_json[entry]
+
+        final_markdown += markdown_mask.format(
+            placement=placement + 1,
+            country_code=db_entry["country_code"],
+            entry=entry,
+            full_title=db_entry["full_title"],
+            youtube_link=db_entry["youtube_link"],
+            points=sum([k*v for k, v in entry_voting_stats[entry].items()]),
+            POINTS_WORD=POINTS_WORD_SINGULAR if sum([k*v for k, v in entry_voting_stats[entry].items()]) == 1 else POINTS_WORD_PLURAL,
+        )
+
+    print(final_markdown)
+
+    file = open("./json_results/results_markdown.txt", "w")
+    file.write(final_markdown)
+    file.close()
+
+    make_results_table(voters, entries_by_placement, votes, 52)
+
+
 if __name__ == "__main__":
-    run_script()
+    if MODE == "individual":
+        run_script()
+    else:
+        run_script_v2()
