@@ -1,3 +1,4 @@
+import json
 import pprint
 from dataclasses import dataclass
 from typing import Union
@@ -223,10 +224,20 @@ def get_sorted_results_list(points_to_entries: dict[int, list[str]], entry_votin
 # LOOP 3: we make range(0, MAX_POINTS_OBTAINED) and start filling out the final results list by looping through this range.
 # LOOP 3a: if a points amount has multiple entries (== tie), we go through the esc style tiebreaker. this is done by comparing the amount of votes for each entry, if there are some entries etc. etc. . in the end this will trigger a loop for range(0, MAX_POINTS_OBTAINABLE)
 
+markdown_mask = "{placement}. :flag_{country_code}: **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"
+POINTS_WORD_SINGULAR = "point"
+POINTS_WORD_PLURAL = "points"
 
 
 def run_script() -> None:
+    # prepare sheet data
     res_sheet = get_sheet()
+
+    # prepare entry DB data
+    entry_details_json = json.loads(open("./json_results/entries_list.json", "r").read())
+
+    # prepare total markdown string
+    final_markdown = ""
 
     # get ID of the column that contains the last country value.
     # this will be the boundary for the sheet iteration step below
@@ -267,6 +278,25 @@ def run_script() -> None:
 
     for placement, entry in enumerate(entries_by_placement):
         print(f"{placement + 1}\t{entry}: {sum([k*v for k, v in entry_voting_stats[entry].items()])} points")
+
+        # generate markdown for each entry
+        db_entry = entry_details_json[entry]
+
+        final_markdown += markdown_mask.format(
+            placement=placement + 1,
+            country_code=db_entry["country_code"],
+            entry=entry,
+            full_title=db_entry["full_title"],
+            youtube_link=db_entry["youtube_link"],
+            points=sum([k*v for k, v in entry_voting_stats[entry].items()]),
+            POINTS_WORD=POINTS_WORD_SINGULAR if sum([k*v for k, v in entry_voting_stats[entry].items()]) == 1 else POINTS_WORD_PLURAL,
+        )
+
+    print(final_markdown)
+
+    file = open("./json_results/results_markdown.txt", "w")
+    file.write(final_markdown)
+    file.close()
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ def load_countries(path: Path) -> dict[str, str]:
     return mapping
 
 
-def get_entry_details_dict(entry_data: dict) -> dict[str, str | None] | str:
+def get_entry_details_dict(entry_data: dict, country_name: str, year: str) -> dict[str, str | None] | str:
     if MAKE_SIMPLE_LIST:
         return f"{entry_data.get("artist")} — {entry_data.get("song")}"
 
@@ -56,12 +56,13 @@ def get_entry_details_dict(entry_data: dict) -> dict[str, str | None] | str:
         raw_link = youtube_links[0]
         video_id = raw_link.split("/")[-1]
 
-        youtube_link = f"youtu.be/watch?v={video_id}"
+        youtube_link = f"https://youtu.be/{video_id}"
 
     return {
         "full_title": f"{entry_data.get("artist")} — {entry_data.get("song")}",
-        # "year": entry_data.get("year"),  # TODO: do we need this?
-        # "country": entry_data.get("country"),  # TODO: do we need this?
+        "country_code": entry_data.get("country", "").lower(),
+        "country_name": country_name,
+        "year": year,
         "artist": entry_data.get("artist"),
         "song": entry_data.get("song"),
         "youtube_link": youtube_link,
@@ -92,8 +93,6 @@ def main() -> None:
                 data = json.load(f)
 
             code = data.get("country")
-            # artist = data.get("artist")
-            # song = data.get("song")
 
             country_name = countries.get(code)
 
@@ -104,13 +103,13 @@ def main() -> None:
             # special handling of 1956 entries
             if year == "1956":
                 if f"{year} {country_name} 1" not in result_raw:
-                    result_raw[f"{year} {country_name} 1"] = get_entry_details_dict(data)
+                    result_raw[f"{year} {country_name} 1"] = get_entry_details_dict(data, country_name, year)
                 else:
-                    result_raw[f"{year} {country_name} 2"] = get_entry_details_dict(data)
+                    result_raw[f"{year} {country_name} 2"] = get_entry_details_dict(data, country_name, year)
 
                 continue
 
-            result_raw[f"{year} {country_name}"] = get_entry_details_dict(data)
+            result_raw[f"{year} {country_name}"] = get_entry_details_dict(data, country_name, year)
 
     # Sort by year, then country name
     result = OrderedDict(sorted(result_raw.items(), key=lambda item: item[0]))
