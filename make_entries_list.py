@@ -12,15 +12,17 @@ SENIOR_DIR = DATA_DIR / "senior"
 COUNTRIES_FILE = DATA_DIR / "countries.json"
 OUTPUT_FILE = PROJECT_DIR / "json_results/entries_list.json"
 
+# toggles for namings of certain countries
+BELARUS_LOWERCASE = False
+MACEDONIA_SHORT = True
+RUSSIA_LOWERCASE = False
+
+# extra settings
+MAKE_SIMPLE_LIST = False
+
 
 def load_countries(path: Path) -> dict[str, str]:
-    """Load the country code -> country name mapping.
-
-    Supports a few common shapes:
-      {"se": "Sweden", ...}
-      {"se": {"name": "Sweden", ...}, ...}
-      [{"code": "se", "name": "Sweden"}, ...]
-    """
+    """Load the country code -> country name mapping."""
     with path.open(encoding="utf-8") as f:
         raw = json.load(f)
 
@@ -29,15 +31,46 @@ def load_countries(path: Path) -> dict[str, str]:
     for code, value in raw.items():
         mapping[code] = value
 
-    # Macedonia override
-    mapping["MK"] = "Macedonia"
+    # country names overrides
+    if MACEDONIA_SHORT:
+        mapping["MK"] = "Macedonia"
+
+    if RUSSIA_LOWERCASE:
+        mapping["RU"] = "Russia"
+
+    if BELARUS_LOWERCASE:
+        mapping["BY"] = "Belarus"
 
     return mapping
 
 
+def get_entry_details_dict(entry_data: dict) -> dict[str, str | None] | str:
+    if MAKE_SIMPLE_LIST:
+        return f"{entry_data.get("artist")} — {entry_data.get("song")}"
+
+    youtube_links = entry_data.get("videoUrls")
+
+    youtube_link = None
+
+    if youtube_links:
+        raw_link = youtube_links[0]
+        video_id = raw_link.split("/")[-1]
+
+        youtube_link = f"youtu.be/watch?v={video_id}"
+
+    return {
+        "full_title": f"{entry_data.get("artist")} — {entry_data.get("song")}",
+        # "year": entry_data.get("year"),  # TODO: do we need this?
+        # "country": entry_data.get("country"),  # TODO: do we need this?
+        "artist": entry_data.get("artist"),
+        "song": entry_data.get("song"),
+        "youtube_link": youtube_link,
+    }
+
+
 def main() -> None:
     countries = load_countries(COUNTRIES_FILE)
-    result_raw: dict[str, str] = {}
+    result_raw: dict[str, dict[str, str | None] | str] = {}
 
     # data/senior/<year>/contestants/<subfolder>/contestant.json
     for year_dir in sorted(p for p in SENIOR_DIR.iterdir() if p.is_dir()):
@@ -59,8 +92,8 @@ def main() -> None:
                 data = json.load(f)
 
             code = data.get("country")
-            artist = data.get("artist")
-            song = data.get("song")
+            # artist = data.get("artist")
+            # song = data.get("song")
 
             country_name = countries.get(code)
 
@@ -71,13 +104,13 @@ def main() -> None:
             # special handling of 1956 entries
             if year == "1956":
                 if f"{year} {country_name} 1" not in result_raw:
-                    result_raw[f"{year} {country_name} 1"] = f"{artist} — {song}"
+                    result_raw[f"{year} {country_name} 1"] = get_entry_details_dict(data)
                 else:
-                    result_raw[f"{year} {country_name} 2"] = f"{artist} — {song}"
+                    result_raw[f"{year} {country_name} 2"] = get_entry_details_dict(data)
 
                 continue
 
-            result_raw[f"{year} {country_name}"] = f"{artist} — {song}"
+            result_raw[f"{year} {country_name}"] = get_entry_details_dict(data)
 
     # Sort by year, then country name
     result = OrderedDict(sorted(result_raw.items(), key=lambda item: item[0]))
