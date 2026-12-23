@@ -22,7 +22,7 @@ This script can generate results of Top-X ESC votings from a single-sheet Excel 
 ## Entries list generator settings
 - `esc_dataset_folder_name` — folder name for ESC dataset from https://github.com/EurovisionAPI/dataset repo. Default value is `esc-dataset`.
 - `make_simple_entries_list` — if True, then only entries with `name` and `country` fields will be included in the results. Default value is `False`.
-- `markdown_mask` — Markdown mask for results. Default value is `"{placement}. :flag_{country_code}: **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"`.
+- `markdown_mask` — Markdown mask for results. Default value is `"{placement}. {country_code} **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"`. **Note**: you must make a mask that will use all the keywords mentioned in the example, otherwise the mask will fail to work.
 - `points_word_singular` — singular form of the word used after the number of points in Markdown output. Default value is `"point"`.
 - `points_word_plural` — plural form of the word used after the number of points in Markdown output. Default value is `"points"`.
 
@@ -35,6 +35,7 @@ This script can generate results of Top-X ESC votings from a single-sheet Excel 
 - `first_country_column` — number of the column with first country in form results. Default value is `4`.
 - `reverse_placements_order` — if True, then points per user will be given out from the lowest (1) to the biggest (max). If False, then points per user will be given out from the biggest (max) to the lowest (1). Default value is `False`.
 - `swap_year_country_in_markdown` — if True, then year and country will be swapped in Markdown output. `True` sets this sequence as "Country YEAR" in Markdown results, `False` as "YEAR Country". Default value is `True`.
+- `use_emoji_in_markdown` — if True, then emojis will be used in Markdown output under `country_code` template spot. Default value is `True`.
 - `list_mode_max_points` — maximum number of points that can be given out when using `big_list` form results mode. Default value is `25`.
 
 ## County naming toggles

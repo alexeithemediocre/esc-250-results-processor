@@ -1,6 +1,7 @@
 import json
 import pprint
 
+import countryflag
 import openpyxl
 from openpyxl import Workbook
 from openpyxl.styles import Alignment
@@ -133,9 +134,23 @@ class BasicResultsParser(IResultsParser):
                     f"{' '.join(db_entry_key_split[1:])} {db_entry_key_split[0]}"
                 )
 
+            country_code_str = db_entry["country_code"]
+
+            if settings.use_emoji_in_markdown:
+                # special handling for Serbia & Montenegro
+                if country_code_str == "cs":
+                    country_code_str = (
+                        f"{countryflag.getflag('rs')} {countryflag.getflag('me')}"
+                    )
+                # special handling for Yugoslavia
+                elif country_code_str == "yu":
+                    country_code_str = "🏳"
+                else:
+                    country_code_str = countryflag.getflag(db_entry["country_code"])
+
             self.result_markdown += settings.markdown_mask.format(
                 placement=placement + 1,
-                country_code=db_entry["country_code"],
+                country_code=country_code_str,
                 entry=markdown_year_country_string,
                 full_title=db_entry["full_title"],
                 youtube_link=db_entry["youtube_link"],
