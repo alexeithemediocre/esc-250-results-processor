@@ -5,6 +5,7 @@ from operations.results_parse_modes.base import BasicResultsParser
 
 logger = get_logger("YearCountrySplitResultsParser")
 
+
 class YearCountrySplitResultsParser(BasicResultsParser):
     # general stuff
     last_country_col_idx: int
@@ -18,7 +19,11 @@ class YearCountrySplitResultsParser(BasicResultsParser):
 
         # when Google Sheets have multiple columns with the same name,
         # they are saved in the Excel export as "Name 2", "Name 3", etc.
-        while self.sheet.cell(1, self.last_country_col_idx + 2).value and country_col_name in self.sheet.cell(1, self.last_country_col_idx + 2).value:
+        while (
+            self.sheet.cell(1, self.last_country_col_idx + 2).value
+            and country_col_name
+            in self.sheet.cell(1, self.last_country_col_idx + 2).value
+        ):
             self.last_country_col_idx += 2
 
     def get_votes_to_give_max(self) -> None:
@@ -47,27 +52,38 @@ class YearCountrySplitResultsParser(BasicResultsParser):
                 current_points_to_give = self.max_points
 
             # iteration over year/country pairs (i.e. votes)
-            for year_idx in range(settings.first_year_column, self.last_country_col_idx, 2):
+            for year_idx in range(
+                settings.first_year_column, self.last_country_col_idx, 2
+            ):
                 current_vote_year = self.sheet.cell(current_row, year_idx).value
 
                 if current_vote_year is None:
-                    logger.warning(f"Warning: empty year cell in row {current_row} column {year_idx}")
+                    logger.warning(
+                        f"Warning: empty year cell in row {current_row} column {year_idx}"
+                    )
 
                     continue
 
                 current_vote_country = self.sheet.cell(current_row, year_idx + 1).value
 
                 if current_vote_country is None:
-                    logger.warning(f"Warning: empty country cell in row {current_row} column {year_idx + 1}")
+                    logger.warning(
+                        f"Warning: empty country cell in row {current_row} column {year_idx + 1}"
+                    )
 
                     continue
 
                 current_vote_points = current_points_to_give
 
-                vote_obj = PointsGiven(voter=current_voter, country=current_vote_country, year=int(current_vote_year), points=current_vote_points,)
+                vote_obj = PointsGiven(
+                    voter=current_voter,
+                    country=current_vote_country,
+                    year=int(current_vote_year),
+                    points=current_vote_points,
+                )
                 dict_key = f"{int(current_vote_year)} {current_vote_country}"
 
-                if not dict_key in self.votes_per_entry:
+                if dict_key not in self.votes_per_entry:
                     self.votes_per_entry[dict_key] = []
 
                 self.votes_per_entry[dict_key].append(vote_obj)
@@ -96,24 +112,35 @@ class YearCountrySplitResultsParser(BasicResultsParser):
                 current_points_to_give = self.max_points
 
             # iteration over year/country pairs (i.e. votes)
-            for year_idx in range(settings.first_year_column, self.last_country_col_idx, 2):
+            for year_idx in range(
+                settings.first_year_column, self.last_country_col_idx, 2
+            ):
                 current_vote_year = self.sheet.cell(current_row, year_idx).value
 
                 if current_vote_year is None:
-                    logger.warning(f"Warning: empty year cell in row {current_row} column {year_idx}")
+                    logger.warning(
+                        f"Warning: empty year cell in row {current_row} column {year_idx}"
+                    )
 
                     continue
 
                 current_vote_country = self.sheet.cell(current_row, year_idx + 1).value
 
                 if current_vote_country is None:
-                    logger.warning(f"Warning: empty country cell in row {current_row} column {year_idx + 1}")
+                    logger.warning(
+                        f"Warning: empty country cell in row {current_row} column {year_idx + 1}"
+                    )
 
                     continue
 
                 current_vote_points = current_points_to_give
 
-                vote_obj = PointsGiven(voter=current_voter, country=current_vote_country, year=int(current_vote_year), points=current_vote_points,)
+                vote_obj = PointsGiven(
+                    voter=current_voter,
+                    country=current_vote_country,
+                    year=int(current_vote_year),
+                    points=current_vote_points,
+                )
                 self.votes_list.append(vote_obj)
 
                 if settings.reverse_placements_order:

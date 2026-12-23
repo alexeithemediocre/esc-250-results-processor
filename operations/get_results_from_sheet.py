@@ -2,7 +2,9 @@ from core.logger import get_logger
 from core.settings import settings
 from domain.enums import ResultsInputMode
 from operations.results_parse_modes.big_list import BigListResultsParser
-from operations.results_parse_modes.year_country_split import YearCountrySplitResultsParser
+from operations.results_parse_modes.year_country_split import (
+    YearCountrySplitResultsParser,
+)
 
 logger = get_logger("EntriesListGenerator")
 

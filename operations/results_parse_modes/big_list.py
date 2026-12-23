@@ -3,8 +3,8 @@ from core.settings import settings
 from domain.dataclasses import PointsGiven
 from operations.results_parse_modes.base import BasicResultsParser
 
-
 logger = get_logger("BigListResultsParser")
+
 
 class BigListResultsParser(BasicResultsParser):
     def get_votes_to_give_max(self) -> None:
@@ -27,7 +27,9 @@ class BigListResultsParser(BasicResultsParser):
             else:
                 current_points_to_give = self.max_points
 
-            votes_list_raw: str = self.sheet.cell(current_row, settings.first_year_column).value
+            votes_list_raw: str = self.sheet.cell(
+                current_row, settings.first_year_column
+            ).value
 
             # iteration over vote list
             for entry in votes_list_raw.splitlines():
@@ -38,10 +40,15 @@ class BigListResultsParser(BasicResultsParser):
 
                 current_vote_points = current_points_to_give
 
-                vote_obj = PointsGiven(voter=current_voter, country=current_vote_country, year=int(current_vote_year), points=current_vote_points,)
+                vote_obj = PointsGiven(
+                    voter=current_voter,
+                    country=current_vote_country,
+                    year=int(current_vote_year),
+                    points=current_vote_points,
+                )
                 dict_key = f"{int(current_vote_year)} {current_vote_country}"
 
-                if not dict_key in self.votes_per_entry:
+                if dict_key not in self.votes_per_entry:
                     self.votes_per_entry[dict_key] = []
 
                 self.votes_per_entry[dict_key].append(vote_obj)

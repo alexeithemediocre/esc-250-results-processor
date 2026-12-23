@@ -46,7 +46,8 @@ class Settings(BaseSettings):
     first_country_column: int = 4
 
     reverse_placements_order: bool = False
-    swap_year_country_in_markdown: bool = True  # True -> "Country YEAR"; False -> "YEAR Country"
+    # True -> "Country YEAR"; False -> "YEAR Country"
+    swap_year_country_in_markdown: bool = True
 
     list_mode_max_points: int = 25
 

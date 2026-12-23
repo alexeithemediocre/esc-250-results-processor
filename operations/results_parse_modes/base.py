@@ -11,6 +11,7 @@ from operations.results_parse_modes.interface import IResultsParser
 
 logger = get_logger("BasicResultsParser")
 
+
 class BasicResultsParser(IResultsParser):
     def __init__(self) -> None:
         self.votes_per_entry = {}
@@ -34,30 +35,32 @@ class BasicResultsParser(IResultsParser):
         self.make_results_table()
 
     def get_sheet(self) -> None:
-        wb = openpyxl.load_workbook(f'./input/{settings.results_file_name}')
+        wb = openpyxl.load_workbook(f"./input/{settings.results_file_name}")
 
         # we always take the very first sheet
         self.sheet = wb.worksheets[0]
 
     def get_db_data(self) -> None:
-        self.entry_details_json = json.loads(open("./json_results/entries_list.json", "r").read())
+        self.entry_details_json = json.loads(
+            open("./json_results/entries_list.json", "r").read()
+        )
 
     def fill_out_entry_stats(self) -> None:
         for entry, votes in self.votes_per_entry.items():
             total_points = 0
 
-            if not entry in self.entry_voting_stats:
+            if entry not in self.entry_voting_stats:
                 self.entry_voting_stats[entry] = {}
 
             for vote in votes:
                 total_points += vote.points
 
-                if not vote.points in self.entry_voting_stats[entry]:
+                if vote.points not in self.entry_voting_stats[entry]:
                     self.entry_voting_stats[entry][vote.points] = 0
 
                 self.entry_voting_stats[entry][vote.points] += 1
 
-            if not total_points in self.points_to_entries:
+            if total_points not in self.points_to_entries:
                 self.points_to_entries[total_points] = []
 
             self.points_to_entries[total_points].append(entry)
@@ -69,7 +72,7 @@ class BasicResultsParser(IResultsParser):
         max_points_obtained = max(self.points_to_entries.keys())
 
         for points_amount in reversed(range(0, max_points_obtained + 1)):
-            if not points_amount in self.points_to_entries:
+            if points_amount not in self.points_to_entries:
                 continue
 
             # if this amount of points is held only by 1 entry — do not tiebreak anything and move on
@@ -94,13 +97,20 @@ class BasicResultsParser(IResultsParser):
                 return tuple(key)
 
             # negated counts make "more votes" sort first, the entry name is sorted A -> Z
-            self.ranked_entries.extend(sorted(self.points_to_entries[points_amount], key=tiebreak_key,))
+            self.ranked_entries.extend(
+                sorted(
+                    self.points_to_entries[points_amount],
+                    key=tiebreak_key,
+                )
+            )
 
         logger.debug(f"Ranked entries: {self.ranked_entries}")
 
     def make_markdown_file(self) -> None:
         for placement, entry in enumerate(self.ranked_entries):
-            logger.debug(f"{placement + 1}\t{entry}: {sum([k * v for k, v in self.entry_voting_stats[entry].items()])} points")
+            logger.debug(
+                f"{placement + 1}\t{entry}: {sum([k * v for k, v in self.entry_voting_stats[entry].items()])} points"
+            )
 
             # generate markdown for each entry
             db_entry_key = entry
@@ -119,7 +129,9 @@ class BasicResultsParser(IResultsParser):
             if settings.swap_year_country_in_markdown:
                 db_entry_key_split = db_entry_key.split(" ")
 
-                markdown_year_country_string = f"{' '.join(db_entry_key_split[1:])} {db_entry_key_split[0]}"
+                markdown_year_country_string = (
+                    f"{' '.join(db_entry_key_split[1:])} {db_entry_key_split[0]}"
+                )
 
             self.result_markdown += settings.markdown_mask.format(
                 placement=placement + 1,
@@ -128,7 +140,12 @@ class BasicResultsParser(IResultsParser):
                 full_title=db_entry["full_title"],
                 youtube_link=db_entry["youtube_link"],
                 points=sum([k * v for k, v in self.entry_voting_stats[entry].items()]),
-                POINTS_WORD=settings.points_word_singular if sum([k * v for k, v in self.entry_voting_stats[entry].items()]) == 1 else settings.points_word_plural,
+                POINTS_WORD=(
+                    settings.points_word_singular
+                    if sum([k * v for k, v in self.entry_voting_stats[entry].items()])
+                    == 1
+                    else settings.points_word_plural
+                ),
             )
 
         logger.debug(f"Result markdown: {self.result_markdown}")
@@ -152,7 +169,9 @@ class BasicResultsParser(IResultsParser):
 
         for placement, entry in enumerate(self.ranked_entries):
             all_entry_votes = self.votes_per_entry[entry]
-            entry_votes_user_to_points = {vote.voter: vote.points for vote in all_entry_votes}
+            entry_votes_user_to_points = {
+                vote.voter: vote.points for vote in all_entry_votes
+            }
 
             row_data = [placement + 1, entry]
 
@@ -162,7 +181,13 @@ class BasicResultsParser(IResultsParser):
                 else:
                     row_data.append("")
 
-            row_data.extend([sum(entry_votes_user_to_points.values()), len(all_entry_votes), len([x for x in all_entry_votes if x.points == self.max_points]),])
+            row_data.extend(
+                [
+                    sum(entry_votes_user_to_points.values()),
+                    len(all_entry_votes),
+                    len([x for x in all_entry_votes if x.points == self.max_points]),
+                ]
+            )
 
             ws.append(row_data)
 

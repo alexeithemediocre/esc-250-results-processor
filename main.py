@@ -4,7 +4,9 @@ from core.settings import settings
 from domain.enums import ResultsInputMode
 from operations.make_entries_list import EntriesListGenerator
 from operations.results_parse_modes.big_list import BigListResultsParser
-from operations.results_parse_modes.year_country_split import YearCountrySplitResultsParser
+from operations.results_parse_modes.year_country_split import (
+    YearCountrySplitResultsParser,
+)
 
 load_dotenv()
 

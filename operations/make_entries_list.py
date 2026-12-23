@@ -1,7 +1,7 @@
 """This script requires https://github.com/EurovisionAPI/dataset repo to be cloned on your machine!"""
 
-from collections import OrderedDict
 import json
+from collections import OrderedDict
 from pathlib import Path
 
 from core.logger import get_logger
@@ -16,6 +16,7 @@ COUNTRIES_FILE = DATA_DIR / "countries.json"
 OUTPUT_FILE = PROJECT_DIR / "json_results/entries_list.json"
 
 logger = get_logger("EntriesListGenerator")
+
 
 class EntriesListGenerator:
     """Class for generating a list of entries with details, pulled from https://github.com/EurovisionAPI/dataset dataset."""
@@ -44,9 +45,11 @@ class EntriesListGenerator:
         return mapping
 
     @staticmethod
-    def get_entry_details_dict(entry_data: dict, country_name: str, year: str) -> dict[str, str | None] | str:
+    def get_entry_details_dict(
+        entry_data: dict, country_name: str, year: str
+    ) -> dict[str, str | None] | str:
         if settings.make_simple_entries_list:
-            return f"{entry_data.get("artist")} — {entry_data.get("song")}"
+            return f"{entry_data.get('artist')} — {entry_data.get('song')}"
 
         youtube_links = entry_data.get("videoUrls")
 
@@ -59,7 +62,7 @@ class EntriesListGenerator:
             youtube_link = f"https://youtu.be/{video_id}"
 
         return {
-            "full_title": f"{entry_data.get("artist")} — {entry_data.get("song")}",
+            "full_title": f"{entry_data.get('artist')} — {entry_data.get('song')}",
             "country_code": entry_data.get("country", "").lower(),
             "country_name": country_name,
             "year": year,
@@ -74,7 +77,6 @@ class EntriesListGenerator:
 
         # data/senior/<year>/contestants/<subfolder>/contestant.json
         for year_dir in sorted(p for p in SENIOR_DIR.iterdir() if p.is_dir()):
-
             if not year_dir.is_dir():
                 continue
 
@@ -82,7 +84,9 @@ class EntriesListGenerator:
 
             contestants_dir = year_dir / "contestants"
 
-            for contestants_sub in sorted(p for p in contestants_dir.iterdir() if p.is_dir()):
+            for contestants_sub in sorted(
+                p for p in contestants_dir.iterdir() if p.is_dir()
+            ):
                 contestant_file = contestants_sub / "contestant.json"
 
                 if not contestant_file.is_file():
@@ -96,19 +100,27 @@ class EntriesListGenerator:
                 country_name = countries.get(code)
 
                 if country_name is None:
-                    logger.warning(f"Warning: unknown country code '{code}' in {contestant_file}")
+                    logger.warning(
+                        f"Warning: unknown country code '{code}' in {contestant_file}"
+                    )
                     country_name = code
 
                 # special handling of 1956 entries
                 if year == "1956":
                     if f"{year} {country_name} 1" not in result_raw:
-                        result_raw[f"{year} {country_name} 1"] = self.get_entry_details_dict(data, country_name, year)
+                        result_raw[f"{year} {country_name} 1"] = (
+                            self.get_entry_details_dict(data, country_name, year)
+                        )
                     else:
-                        result_raw[f"{year} {country_name} 2"] = self.get_entry_details_dict(data, country_name, year)
+                        result_raw[f"{year} {country_name} 2"] = (
+                            self.get_entry_details_dict(data, country_name, year)
+                        )
 
                     continue
 
-                result_raw[f"{year} {country_name}"] = self.get_entry_details_dict(data, country_name, year)
+                result_raw[f"{year} {country_name}"] = self.get_entry_details_dict(
+                    data, country_name, year
+                )
 
         # sort by year, then country name
         result = OrderedDict(sorted(result_raw.items(), key=lambda item: item[0]))
@@ -117,6 +129,7 @@ class EntriesListGenerator:
             json.dump(result, f, ensure_ascii=False, indent=2)
 
         logger.info(f"Wrote {len(result)} entries to {OUTPUT_FILE}")
+
 
 if __name__ == "__main__":
     EntriesListGenerator().run()
