@@ -1,3 +1,5 @@
-json_results/*
+json_results
 .idea
 .venv
+input
+.env
