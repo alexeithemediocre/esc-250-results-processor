@@ -17,6 +17,8 @@ class CountrySettings(BaseModel):
 
 
 class Settings(BaseSettings):
+    # for details check README.md in project root
+
     model_config = SettingsConfigDict(
         env_nested_delimiter="__",
         extra="ignore",
@@ -32,8 +34,8 @@ class Settings(BaseSettings):
     points_word_plural: str = "points"
 
     # results parser settings
-    results_input_mode: ResultsInputMode = ResultsInputMode.year_country_split
-    results_file_name: str = "results.xlsx"
+    form_results_input_mode: ResultsInputMode = ResultsInputMode.year_country_split
+    form_results_file_name: str = "results.xlsx"
 
     # all tables follow a strict format. the first column is always a timestamp column,
     # the second one is a nickname column.
@@ -44,7 +46,7 @@ class Settings(BaseSettings):
     first_country_column: int = 4
 
     reverse_placements_order: bool = False
-    swap_year_country_in_markdown: bool = True
+    swap_year_country_in_markdown: bool = True  # True -> "Country YEAR"; False -> "YEAR Country"
 
     list_mode_max_points: int = 25
 
