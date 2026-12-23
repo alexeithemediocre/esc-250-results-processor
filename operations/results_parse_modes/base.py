@@ -35,7 +35,7 @@ class BasicResultsParser(IResultsParser):
         self.make_results_table()
 
     def get_sheet(self) -> None:
-        wb = openpyxl.load_workbook(f"./input/{settings.results_file_name}")
+        wb = openpyxl.load_workbook(f"./input/{settings.form_results_file_name}")
 
         # we always take the very first sheet
         self.sheet = wb.worksheets[0]

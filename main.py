@@ -13,7 +13,7 @@ load_dotenv()
 if __name__ == "__main__":
     EntriesListGenerator().run()
 
-    match settings.results_input_mode:
+    match settings.form_results_input_mode:
         case ResultsInputMode.year_country_split:
             YearCountrySplitResultsParser().run()
         case ResultsInputMode.big_list:
