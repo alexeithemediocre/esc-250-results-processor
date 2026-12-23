@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # entries list generator settings
     esc_dataset_folder_name: str = "esc-dataset"
     make_simple_entries_list: bool = False
-    markdown_mask: str = "{placement}. :flag_{country_code}: **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"
+    markdown_mask: str = "{placement}. {country_code} **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"
     points_word_singular: str = "point"
     points_word_plural: str = "points"
 
@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     reverse_placements_order: bool = False
     # True -> "Country YEAR"; False -> "YEAR Country"
     swap_year_country_in_markdown: bool = True
+    use_emoji_in_markdown: bool = True
 
     list_mode_max_points: int = 25
 
