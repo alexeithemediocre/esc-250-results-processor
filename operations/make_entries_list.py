@@ -72,6 +72,9 @@ class EntriesListGenerator:
         }
 
     def run(self) -> None:
+        if not settings.run_entries_list_generator:
+            return
+
         countries = self.load_countries(COUNTRIES_FILE)
         result_raw: dict[str, dict[str, str | None] | str] = {}
 

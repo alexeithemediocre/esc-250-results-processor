@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     log_level: int = logging.DEBUG
 
     # entries list generator settings
+    run_entries_list_generator: bool = True
     esc_dataset_folder_name: str = "esc-dataset"
     make_simple_entries_list: bool = False
     markdown_mask: str = "{placement}. {country_code} **{entry}** || [{full_title}]({youtube_link}) *({points} {POINTS_WORD})*\n"
@@ -49,6 +50,8 @@ class Settings(BaseSettings):
     # True -> "Country YEAR"; False -> "YEAR Country"
     swap_year_country_in_markdown: bool = True
     use_emoji_in_markdown: bool = True
+
+    give_points_per_user_only: bool = False
 
     list_mode_max_points: int = 25
 
